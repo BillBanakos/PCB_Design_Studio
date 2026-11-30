@@ -12,25 +12,47 @@ Output:
     dist/PCB_RF_Studio.exe
 """
 
+import glob
 import os
-from PyInstaller.utils.hooks import collect_submodules
+import sys
+
+ROOT = os.path.abspath(SPECPATH)
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
 
 block_cipher = None
 
-ICON_PATH = os.path.join("pcb_studio", "assets", "app_icon.ico")
-SPLASH_PATH = os.path.join("pcb_studio", "assets", "splash.png")
+ICON_PATH = os.path.join(ROOT, "pcb_studio", "assets", "app_icon.ico")
+SPLASH_PATH = os.path.join(ROOT, "pcb_studio", "assets", "splash.png")
+
+
+def _discover_pkg_modules(pkg_rel):
+    """Explicitly list package + every .py submodule so dynamic importlib loads always work in .exe."""
+    pkg_name = pkg_rel.replace("/", ".").replace("\\", ".")
+    mods = [pkg_name]
+    for path in sorted(glob.glob(os.path.join(ROOT, pkg_rel, "*.py"))):
+        stem = os.path.splitext(os.path.basename(path))[0]
+        if stem != "__init__":
+            mods.append(f"{pkg_name}.{stem}")
+    return mods
+
+
+MODULE_IMPORTS = _discover_pkg_modules("pcb_studio/modules")
+CORE_IMPORTS = _discover_pkg_modules("pcb_studio/core")
+assert len(MODULE_IMPORTS) >= 28, f"Expected >=28 modules, found {len(MODULE_IMPORTS)}"
 
 a = Analysis(
     ["run.py"],
-    pathex=[],
+    pathex=[ROOT],
     binaries=[],
     datas=[
         ("pcb_studio/examples", "pcb_studio/examples"),
         ("pcb_studio/assets", "pcb_studio/assets"),
     ],
     hiddenimports=(
-        collect_submodules("pcb_studio.modules")
-        + collect_submodules("pcb_studio.core")
+        ["pcb_studio"]
+        + MODULE_IMPORTS
+        + CORE_IMPORTS
         + [
             "scipy.sparse.linalg",
             "scipy.sparse.linalg._dsolve",

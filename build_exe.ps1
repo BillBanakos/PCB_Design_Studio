@@ -2,7 +2,8 @@
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
-if (-not (python -c "import PyInstaller" 2>$null)) {
+python -c "import PyInstaller" 2>$null
+if ($LASTEXITCODE -ne 0) {
     Write-Host "Installing PyInstaller..." -ForegroundColor Cyan
     pip install pyinstaller
 }
