@@ -659,7 +659,8 @@ class MainWindow(QMainWindow):
                  "(2D Laplace, 2D FDTD, Helmholtz Cavity, PRBS Eye, Stackup Planner, SMA Launch, TDR, Smith, IPC-2152).",
                  "Interactive teaching studio for RF PCB Design & Signal Integrity "
                  "(2D Laplace, 2D FDTD, Helmholtz Cavity, PRBS Eye, Stackup Planner, SMA Launch, TDR, Smith, IPC-2152).")
-            + "<br>MIT License"
+            + "<br><br>© 2026 <b>Vasileios Banakos</b> · Non-Commercial Source-Available License (All Rights Reserved)<br>"
+            + "<a href='https://github.com/BillBanakos/PCB_Design_Studio'>github.com/BillBanakos/PCB_Design_Studio</a>"
         ))
 
 

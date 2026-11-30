@@ -26,11 +26,12 @@ pcb-studio              # or: python run.py  /  python -m pcb_studio.main
 
 `F5` Presentation / Projector mode · `F6` Hide/show control panel · `F7` Hide/show navigation · `F11` Full screen · `Ctrl+F` Find page · `Ctrl+P` Export PDF lab report · `Ctrl+E` Export PNG
 
-## 📦 Build Standalone Windows `.exe` (~75–95 MB, Zero Python Install)
+## 📦 Build Standalone Windows Installer & Portable `.exe` (Zero Python Install)
 
 ```powershell
 cd PCB_Design_Studio
-.\build_exe.ps1          # -> dist\PCB_RF_Studio.exe (custom icon + instant splash screen)
+.\build_installer.ps1    # -> dist\PCB_RF_Studio_Setup.exe (Recommended Windows Installer)
+.\build_exe.ps1          # -> dist\PCB_RF_Studio.exe (Portable single-file .exe)
 ```
 
 ## 🧪 Verification
@@ -39,3 +40,8 @@ cd PCB_Design_Studio
 python tests/test_core_physics.py     # Pozar / Wadell / Bogatin / IPC-2141 physics benchmarks
 python tests/test_gui_smoke.py        # Headless Qt smoke test of all 28 pages in both EN & EL
 ```
+
+## 📄 License
+
+© 2026 **Vasileios Banakos** — [Non-Commercial Source-Available License](LICENSE) (All Rights Reserved).  
+Free for personal study, university teaching, and classroom demonstrations with attribution. Commercial use, rebranding, or republishing without written permission is prohibited.

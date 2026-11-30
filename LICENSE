@@ -1,0 +1,40 @@
+PCB RF & Signal Integrity Studio — Non-Commercial Source-Available License
+Copyright (c) 2026 Vasileios Banakos. All Rights Reserved.
+Repository: https://github.com/BillBanakos/PCB_Design_Studio
+
+1. PERMITTED USE (LEARNING, TEACHING & PERSONAL STUDY)
+Permission is hereby granted, free of charge, to any individual, student,
+educator, researcher, or academic institution to download, install, run,
+inspect, and study this software and its accompanying source code, visuals,
+guides, and documentation strictly for personal, non-commercial, and
+educational purposes.
+
+2. MANDATORY ATTRIBUTION
+Any classroom presentation, academic citation, screenshot, video, or public
+reference to this software must clearly credit:
+  "Vasileios Banakos — PCB RF & Signal Integrity Studio"
+and include a link to https://github.com/BillBanakos/PCB_Design_Studio.
+
+3. RESTRICTIONS (NO COMMERCIAL USE, REBRANDING OR REPUBLISHING)
+Without prior written permission from the copyright holder (Vasileios Banakos),
+you may NOT:
+  (a) Sell, rent, lease, sublicense, or use this software (or any part of its
+      source code, UI, graphics, guides, or generated assets) for commercial
+      purposes, commercial products, or paid courses/platforms;
+  (b) Remove, obscure, or alter any copyright notice, author attribution,
+      splash screen credit, or license text;
+  (c) Redistribute, mirror, or republish this software or modified copies of
+      it as your own work.
+
+4. COMMERCIAL & CUSTOM LICENSING
+For commercial use, institutional licensing, or redistribution inquiries,
+please contact Vasileios Banakos via GitHub:
+  https://github.com/BillBanakos/PCB_Design_Studio
+
+5. DISCLAIMER OF WARRANTY & LIMITATION OF LIABILITY
+THIS SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. SIMULATION OUTPUTS
+ARE INTENDED FOR EDUCATIONAL AND PRELIMINARY DESIGN EXPLORATION ONLY; IN NO
+EVENT SHALL THE AUTHOR OR COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES,
+HARDWARE FAILURE, OR OTHER LIABILITY ARISING FROM THE USE OF THIS SOFTWARE.

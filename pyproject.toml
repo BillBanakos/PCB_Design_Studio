@@ -8,7 +8,8 @@ version = "1.0.0"
 description = "Interactive RF PCB Design & Signal Integrity teaching studio: 2D Laplace fields, 2D FDTD wave propagation, Good vs. Bad layout showdowns, substrates, labs"
 readme = "README.md"
 requires-python = ">=3.9"
-license = { text = "MIT" }
+authors = [{ name = "Vasileios Banakos" }]
+license = { file = "LICENSE" }
 keywords = ["pcb", "rf", "signal-integrity", "microstrip", "fdtd", "education", "pyside6", "matplotlib"]
 
 dependencies = [
