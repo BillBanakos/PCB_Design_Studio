@@ -71,9 +71,6 @@ a = Analysis(
         "torch", "torchaudio", "torchvision", "tensorflow",
         "pandas", "sympy", "IPython", "jupyter", "notebook",
         "pytest", "selenium", "PIL.ImageQt", "cv2", "sklearn",
-        # Unused SciPy subpackages
-        "scipy.stats", "scipy.ndimage", "scipy.interpolate",
-        "scipy.integrate", "scipy.io", "scipy.cluster", "scipy.spatial",
         # Unused PySide6 sub-modules (~150 MB savings!)
         "PySide6.QtWebEngine", "PySide6.QtWebEngineCore", "PySide6.QtWebEngineWidgets",
         "PySide6.QtQuick", "PySide6.QtQml", "PySide6.QtMultimedia", "PySide6.QtMultimediaWidgets",
