@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pcb-rf-studio"
+version = "1.0.0"
+description = "Interactive RF PCB Design & Signal Integrity teaching studio: 2D Laplace fields, 2D FDTD wave propagation, Good vs. Bad layout showdowns, substrates, labs"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+keywords = ["pcb", "rf", "signal-integrity", "microstrip", "fdtd", "education", "pyside6", "matplotlib"]
+
+dependencies = [
+    "PySide6>=6.5",
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "matplotlib>=3.6",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+pcb-studio = "pcb_studio.main:main"
+
+[project.gui-scripts]
+pcb-studio-gui = "pcb_studio.main:main"
+
+[tool.setuptools.packages.find]
+include = ["pcb_studio*"]
+
+[tool.setuptools.package-data]
+pcb_studio = ["examples/*", "assets/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
