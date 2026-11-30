@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pcb-rf-studio"
-version = "1.0.0"
+version = "1.0.1"
 description = "Interactive RF PCB Design & Signal Integrity teaching studio: 2D Laplace fields, 2D FDTD wave propagation, Good vs. Bad layout showdowns, substrates, labs"
 readme = "README.md"
 requires-python = ">=3.9"

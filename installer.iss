@@ -3,7 +3,7 @@
 
 #define MyAppName "PCB RF & Signal Integrity Studio"
 #define MyAppShort "PCB RF Studio"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.0.1"
 #define MyAppPublisher "BillBanakos"
 #define MyAppURL "https://github.com/BillBanakos/PCB_Design_Studio"
 #define MyAppExeName "PCB_RF_Studio.exe"
