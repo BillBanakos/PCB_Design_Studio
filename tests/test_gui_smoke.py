@@ -4,6 +4,8 @@ plus KPI HUD, Pin Baseline, Reset Defaults, .s2p export, Light/Dark theme,
 Units mm/mil switch, and PDF lab report export.
 """
 
+import sys as _sys, pathlib as _pl
+_sys.path.insert(0, str(_pl.Path(__file__).resolve().parents[1]))  # allow `python tests/...` without install
 import os
 import sys
 import tempfile

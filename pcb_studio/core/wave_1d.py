@@ -45,7 +45,7 @@ def harmonic_standing_wave(z_m, t_s, f_hz, Z0, ZL, er_eff, alpha_np_m=0.0, V_inc
     I_tot = np.real(I_ph * ejwt)
 
     g_abs = abs(Gamma_L)
-    vswr = (1.0 + g_abs) / max(1.0 - g_abs, 1e-6)
+    vswr = (1.0 + g_abs) / (1.0 - g_abs) if g_abs < 1.0 - 1e-6 else np.inf
     return dict(
         V_plus=V_plus, V_minus=V_minus, V_tot=V_tot, I_tot=I_tot,
         V_env=np.abs(V_ph), I_env=np.abs(I_ph),

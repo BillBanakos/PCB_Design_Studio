@@ -12,7 +12,7 @@ pip install -e .        # or: pip install -r requirements.txt
 pcb-studio              # or: python run.py  /  python -m pcb_studio.main
 ```
 
-## 🧭 Modules (24 Interactive Pages)
+## 🧭 Modules (28 Interactive Pages)
 
 | Chapter | Modules | Real Physics & Visuals |
 |---|---|---|
@@ -39,6 +39,7 @@ cd PCB_Design_Studio
 ```bash
 python tests/test_core_physics.py     # Pozar / Wadell / Bogatin / IPC-2141 physics benchmarks
 python tests/test_gui_smoke.py        # Headless Qt smoke test of all 28 pages in both EN & EL
+python -m pytest                      # or run both via pytest
 ```
 
 ## 📄 License

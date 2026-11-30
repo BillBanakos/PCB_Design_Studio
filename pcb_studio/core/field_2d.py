@@ -128,15 +128,24 @@ def solve_cross_section(
     elif topology == "cpwg":
         span_x = max(7.0 * h, 3.0 * W + 4.0 * G)
     else:
-        span_x = max(8.0 * h, 4.5 * W)
+        span_x = max(12.0 * h, 4.5 * W)
 
     if topology == "stripline":
         # Total ground-to-ground spacing = 2*h (centered trace at y = h)
         span_y = 2.0 * h
     else:
-        span_y = 4.2 * h
+        span_y = 6.0 * h
 
     x = np.linspace(-span_x / 2.0, span_x / 2.0, nx)
+    if topology in ("microstrip", "stripline"):
+        # Snap x so the strip edges (±W/2) sit at a fixed position relative to the grid
+        # (removes width-quantization scatter). Benchmarked against a fine-grid reference:
+        # microstrip -> edges midway between nodes; stripline -> edges on nodes.
+        on_node = 0.5 * ((nx - 1) % 2)
+        frac = on_node if topology == "stripline" else 0.5 - on_node
+        dx0 = span_x / (nx - 1)
+        n_half = max(2.0, round(0.5 * W / dx0 - frac)) + frac
+        x = (np.arange(nx) - 0.5 * (nx - 1)) * (0.5 * W / n_half)
     # Snap y so that y = h lands exactly on a grid row for crisp dielectric interface
     if topology != "stripline":
         j_h = max(6, int(round(ny * (h / span_y))))
@@ -177,7 +186,7 @@ def solve_cross_section(
         copper_gnd[-1, :] = True
         fixed_mask[-1, :] = True
         fixed_val[-1, :] = 0.0
-        sig = (np.abs(X) <= W / 2.0) & (Y >= h - t_vis / 2.0) & (Y <= h + t_vis / 2.0)
+        sig = (np.abs(X) <= W / 2.0 + 1e-9) & (Y >= h - t_vis / 2.0) & (Y <= h + t_vis / 2.0)
         copper_sig |= sig
         fixed_mask |= sig
         fixed_val[sig] = 1.0
@@ -185,7 +194,7 @@ def solve_cross_section(
     elif topology == "microstrip":
         sub_mask[:j_h + 1, :] = True
         eps_r[sub_mask] = er
-        sig = (np.abs(X) <= W / 2.0) & (Y >= h - 1e-9) & (Y <= h + t_vis + 1e-9)
+        sig = (np.abs(X) <= W / 2.0 + 1e-9) & (Y >= h - 1e-9) & (Y <= h + t_vis + 1e-9)
         copper_sig |= sig
         if soldermask:
             sm_h = max(sm_t_mm, 1.5 * dy_mm)

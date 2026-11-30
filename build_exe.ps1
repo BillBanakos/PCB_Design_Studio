@@ -2,8 +2,13 @@
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
-python -c "import PyInstaller" 2>$null
-if ($LASTEXITCODE -ne 0) {
+# Probe for PyInstaller without letting stderr abort the script (Windows PowerShell 5.1 + "Stop")
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+python -c "import PyInstaller" *> $null
+$hasPyInstaller = ($LASTEXITCODE -eq 0)
+$ErrorActionPreference = $prevEap
+if (-not $hasPyInstaller) {
     Write-Host "Installing PyInstaller..." -ForegroundColor Cyan
     pip install pyinstaller
 }

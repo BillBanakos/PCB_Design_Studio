@@ -3,9 +3,10 @@ core/transmission_lines.py — Analytical RF & high-speed PCB transmission-line 
 
 Implements:
   - Hammerstad–Jensen (1980) microstrip Z0 & ε_eff (including copper thickness correction)
-  - Kirschning–Jansen (1982) frequency-dependent dispersion ε_eff(f) & Z0(f)
+  - Kirschning–Jansen (1982) frequency-dependent dispersion ε_eff(f); approximate Z0(f) scaling
   - Solder mask overlay perturbation (empirical effective ε_eff shift)
-  - Stripline (centered & offset) Z0 and pure TEM velocity
+  - Stripline (centered) Z0 via Wheeler / Wadell thick-strip formula, pure TEM velocity
+  - Edge-coupled stripline (Cohn conformal mapping + thickness scaling)
   - Grounded Coplanar Waveguide (CPWG) via complete elliptic integrals K(k)/K'(k)
   - Differential microstrip & stripline (even/odd modes Z0e, Z0o, Zdiff, Zcomm)
   - Skin depth δ(f), Hammerstad–Bekkadal surface roughness factor, α_c & α_d (dB/cm)
@@ -45,43 +46,52 @@ def roughness_factor(f_hz, rq_um=1.0, sigma=SIGMA_CU):
 #  Microstrip — Hammerstad–Jensen + Kirschning–Jansen dispersion
 # ============================================================================
 
-def _u_eff(u, t_over_h, er):
-    """Effective width ratio u = W/h corrected for finite copper thickness t."""
+def _hj_a(u):
+    return (1.0 + (1.0 / 49.0) * np.log((u ** 4 + (u / 52.0) ** 2) / (u ** 4 + 0.432))
+            + (1.0 / 18.7) * np.log(1.0 + (u / 18.1) ** 3))
+
+
+def _hj_er_eff(u, er):
+    """Hammerstad–Jensen ε_eff for a zero-thickness strip of width ratio u = W/h."""
+    b = 0.564 * ((er - 0.9) / (er + 3.0)) ** 0.053
+    return 0.5 * (er + 1.0) + 0.5 * (er - 1.0) * (1.0 + 10.0 / u) ** (-_hj_a(u) * b)
+
+
+def _hj_z01(u):
+    """Hammerstad–Jensen impedance of the strip in air (homogeneous medium)."""
+    f1 = 6.0 + (2.0 * np.pi - 6.0) * np.exp(-((30.666 / u) ** 0.7528))
+    return (ETA0 / (2.0 * np.pi)) * np.log(f1 / u + np.sqrt(1.0 + (2.0 / u) ** 2))
+
+
+def _hj_thickness_widths(u, t_over_h, er):
+    """Hammerstad–Jensen (1980) thickness-corrected width ratios (u1 in air, ur in dielectric)."""
     if t_over_h <= 0:
-        return u
+        return u, u
     th = t_over_h
     du1 = (th / np.pi) * np.log(1.0 + 4.0 * np.e / (th * (1.0 / np.tanh(np.sqrt(6.517 * u))) ** 2))
-    dur = 0.5 * du1 * (1.0 + 1.0 / np.cosh(np.sqrt(er - 1.0)))
-    return u + dur
+    dur = 0.5 * du1 * (1.0 + 1.0 / np.cosh(np.sqrt(max(er - 1.0, 0.0))))
+    return u + du1, u + dur
 
 
 def microstrip_static(W_mm, h_mm, er, t_mm=0.035, soldermask=False, sm_er=3.3, sm_t_mm=0.020):
     """Static (quasi-TEM) microstrip parameters using Hammerstad–Jensen (1980).
 
+    Finite copper thickness is handled with the original HJ80 width corrections
+    (u1 for the air line, ur for the dielectric-loaded line).
     Returns dict(Z0, er_eff, vp, C_pF_m, L_nH_m, W_eff_mm).
-    Accuracy: <0.2% across 0.01 <= W/h <= 100 and 1 <= er <= 128.
+    Accuracy: ~0.2 % (zero thickness) over 0.01 <= W/h <= 100, 1 <= er <= 128;
+    within ~1 % of a 2D field solver for typical PCB copper thickness.
     """
     W = max(float(W_mm), 1e-4)
     h = max(float(h_mm), 1e-4)
     u0 = W / h
     th = max(float(t_mm), 0.0) / h
-    u = _u_eff(u0, th, er)
+    u1, u = _hj_thickness_widths(u0, th, er)
 
-    # Hammerstad-Jensen ε_eff(u, ε_r)
-    a = (1.0 + (1.0 / 49.0) * np.log((u ** 4 + (u / 52.0) ** 2) / (u ** 4 + 0.432))
-         + (1.0 / 18.7) * np.log(1.0 + (u / 18.1) ** 3))
-    b = 0.564 * ((er - 0.9) / (er + 3.0)) ** 0.053
-    er_eff = 0.5 * (er + 1.0) + 0.5 * (er - 1.0) * (1.0 + 10.0 / u) ** (-a * b)
-
-    # Thickness correction to ε_eff
-    if th > 0:
-        er_eff -= (er - 1.0) * th / (4.6 * np.sqrt(u0))
-        er_eff = max(1.0, er_eff)
-
-    # Homogeneous (air) impedance Z01(u)
-    f1 = 6.0 + (2.0 * np.pi - 6.0) * np.exp(-((30.666 / u) ** 0.7528))
-    Z01 = (ETA0 / (2.0 * np.pi)) * np.log(f1 / u + np.sqrt(1.0 + (2.0 / u) ** 2))
-    Z0 = Z01 / np.sqrt(er_eff)
+    Z01_r = _hj_z01(u)
+    er_eff = _hj_er_eff(u, er) * (_hj_z01(u1) / Z01_r) ** 2
+    er_eff = max(1.0, er_eff)
+    Z0 = Z01_r / np.sqrt(_hj_er_eff(u, er))
 
     # Optional solder mask overlay effect (pulls part of air fringing into sm_er)
     if soldermask and sm_t_mm > 0:
@@ -108,7 +118,12 @@ def microstrip_static(W_mm, h_mm, er, t_mm=0.035, soldermask=False, sm_er=3.3, s
 
 def microstrip_dispersive(W_mm, h_mm, er, f_hz, tand=0.004, t_mm=0.035,
                           rq_um=1.0, soldermask=False, sigma=SIGMA_CU):
-    """Frequency-dependent microstrip analysis (Kirschning–Jansen 1982 + losses).
+    """Frequency-dependent microstrip analysis.
+
+    ε_eff(f): Kirschning–Jansen (1982). Z0(f): approximate power-current style
+    scaling (not the full Jansen–Kirschning Z0(f) model). Conductor loss: Pozar's
+    Rs/(Z0·W) estimate with Hammerstad roughness, an edge-crowding factor and a
+    smooth DC-resistance transition (teaching-grade, not Pucel–Massé–Hartwig).
 
     Works on scalar or array f_hz. Returns dict with:
       Z0, er_eff, vp, lam_g_mm, alpha_c_dB_cm, alpha_d_dB_cm, alpha_tot_dB_cm, beta
@@ -139,7 +154,7 @@ def microstrip_dispersive(W_mm, h_mm, er, f_hz, tand=0.004, t_mm=0.035,
     alpha_d_np_m = (np.pi * f / C0) * (er / np.sqrt(er_f)) * q * tand
     alpha_d_db_cm = alpha_d_np_m * 8.685889638 * 0.01
 
-    # Conductor attenuation (Pucel–Massé–Hartwig + surface roughness + DC transition)
+    # Conductor attenuation (Pozar Rs/(Z0·W) + roughness + edge-crowding factor + DC transition)
     delta = skin_depth(f, sigma)
     Rs = 1.0 / (sigma * delta)
     # Smooth transition to DC resistance when t < 2*delta
@@ -183,21 +198,23 @@ def synthesize_microstrip_width(Z0_target, h_mm, er, t_mm=0.035, soldermask=Fals
 # ============================================================================
 
 def stripline_static(W_mm, b_mm, er, t_mm=0.035):
-    """Centered stripline Z0 (Cohn / Wadell formula). b_mm = total plane-to-plane spacing."""
+    """Centered stripline Z0 — Wheeler thick-strip formula (Wadell, Transmission Line
+    Design Handbook §3.5). b_mm = total plane-to-plane spacing. Valid for t < b;
+    accuracy ~0.5 % vs. 2D field solution for typical PCB geometries.
+    """
     W = max(float(W_mm), 1e-4)
     b = max(float(b_mm), 2e-4)
     t = min(max(float(t_mm), 0.0), 0.4 * b)
     x = t / b
-    # Effective width (Cohn)
-    cf = (2.0 / np.pi) * np.log(1.0 / (1.0 - x) + 1.0) - (x / np.pi) * np.log(1.0 / (1.0 - x) ** 2 - 1.0) if x > 1e-4 else 0.0
-    m = 6.0 / (3.0 + 2.0 * x)
-    # Accurate Wadell/IPC-2141 stripline impedance
-    W_eff = W + (t / np.pi) * (1.0 - 0.5 * np.log((t / (2.0 * b - t)) ** 2 + (0.0796 * t / (W + 1.1 * t)) ** m))
-    r = W_eff / (b - t)
-    if r >= 0.35:
-        Z0 = (ETA0 / (4.0 * np.sqrt(er))) / (r + 0.441 + 0.082 * ((b - t) / b) ** 2 + cf * 0.1)
+    if x > 1e-9:
+        m = 2.0 / (1.0 + (2.0 / 3.0) * x / (1.0 - x))
+        dW = (b - t) * (x / (np.pi * (1.0 - x))) * (
+            1.0 - 0.5 * np.log((x / (2.0 - x)) ** 2 + (0.0796 * x / (W / b + 1.1 * x)) ** m))
     else:
-        Z0 = (ETA0 / (2.0 * np.pi * np.sqrt(er))) * np.log(4.0 * (b - t) / (np.pi * W_eff * (1.0 + 0.35 * r)))
+        dW = 0.0
+    r = (b - t) / (W + dW)
+    Z0 = (30.0 / np.sqrt(er)) * np.log(1.0 + (4.0 / np.pi) * r * (
+        (8.0 / np.pi) * r + np.sqrt(((8.0 / np.pi) * r) ** 2 + 6.27)))
     vp = C0 / np.sqrt(er)
     return dict(
         Z0=float(Z0),
@@ -206,6 +223,31 @@ def stripline_static(W_mm, b_mm, er, t_mm=0.035):
         C_pF_m=float(1e12 / (Z0 * vp)),
         L_nH_m=float(1e9 * Z0 / vp),
     )
+
+
+def coupled_stripline(W_mm, S_mm, b_mm, er, t_mm=0.035):
+    """Edge-coupled centered stripline even/odd impedances.
+
+    Cohn (1955) zero-thickness conformal mapping, scaled by the Wheeler
+    thick/thin single-line ratio to include copper thickness.
+    Returns dict(Z0e, Z0o, Zdiff, Zcomm, coupling).
+    """
+    W = max(float(W_mm), 1e-4)
+    S = max(float(S_mm), 1e-4)
+    b = max(float(b_mm), 2e-4)
+    a1 = np.tanh(np.pi * W / (2.0 * b))
+    a2 = np.tanh(np.pi * (W + S) / (2.0 * b))
+    ke = a1 * a2
+    ko = a1 / a2
+    Z0e = (30.0 * np.pi / np.sqrt(er)) / _k_ratio(ke)
+    Z0o = (30.0 * np.pi / np.sqrt(er)) / _k_ratio(ko)
+    if t_mm > 0:
+        scale = stripline_static(W, b, er, t_mm)["Z0"] / stripline_static(W, b, er, 0.0)["Z0"]
+        Z0e *= scale
+        Z0o *= scale
+    kc = (Z0e - Z0o) / (Z0e + Z0o)
+    return dict(Z0e=float(Z0e), Z0o=float(Z0o), Zdiff=float(2.0 * Z0o),
+                Zcomm=float(0.5 * Z0e), coupling=float(kc))
 
 
 def synthesize_stripline_width(Z0_target, b_mm, er, t_mm=0.035):

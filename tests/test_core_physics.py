@@ -3,6 +3,8 @@ tests/test_core_physics.py — Verify all PCB RF Studio physics solvers against
 Pozar, Wadell, Bogatin, IPC-2141, and analytical EM benchmarks.
 """
 
+import sys as _sys, pathlib as _pl
+_sys.path.insert(0, str(_pl.Path(__file__).resolve().parents[1]))  # allow `python tests/...` without install
 import pathlib
 import tempfile
 import numpy as np
@@ -54,8 +56,8 @@ def test_2d_laplace_solver_accuracy():
     W = TL.synthesize_microstrip_width(50.0, 0.508, 3.66, t_mm=0.035)
     res = F2.solve_cross_section("microstrip", W_mm=W, h_mm=0.508, er=3.66, t_mm=0.035)
     st = TL.microstrip_static(W, 0.508, 3.66, t_mm=0.035)
-    assert abs(res["Z0"] - st["Z0"]) / st["Z0"] < 0.08, f"2D Z0={res['Z0']} vs HJ={st['Z0']}"
-    assert abs(res["er_eff"] - st["er_eff"]) / st["er_eff"] < 0.06
+    assert abs(res["Z0"] - st["Z0"]) / st["Z0"] < 0.04, f"2D Z0={res['Z0']} vs HJ={st['Z0']}"
+    assert abs(res["er_eff"] - st["er_eff"]) / st["er_eff"] < 0.03
     assert 5.0 < res["pct_air"] < 40.0
     assert abs(res["pct_air"] + res["pct_sub"] - 100.0) < 0.1
 
@@ -188,6 +190,41 @@ def test_matching_touchstone_problems():
         assert ok
     assert "<quiz>" in PR.export_moodle_xml(probs)
     assert "::PCB RF Q1::" in PR.export_gift(probs)
+
+
+def test_impedance_vs_field_solver_references():
+    """Closed-form Z0 against independent fine-grid 2D Laplace reference values."""
+    # Centered stripline b=0.4 mm, er=4.2, t=35 um (reference: 2D FD, dx=5 um)
+    for W, z_ref in ((0.12, 52.8), (0.20, 42.1)):
+        z = TL.stripline_static(W, 0.4, 4.2, t_mm=0.035)["Z0"]
+        assert abs(z - z_ref) / z_ref < 0.03, f"Stripline W={W}: {z} vs {z_ref}"
+    # Monotonic in W (no branch discontinuity) and finite for t = 0
+    zs = [TL.stripline_static(w, 0.4, 4.2, 0.035)["Z0"] for w in np.linspace(0.02, 1.0, 60)]
+    assert all(a > b for a, b in zip(zs, zs[1:]))
+    assert np.isfinite(TL.stripline_static(0.2, 0.4, 4.2, t_mm=0.0)["Z0"])
+    # 50 Ohm synthesis lands on the right width (Wheeler: 0.131 mm)
+    assert abs(TL.synthesize_stripline_width(50.0, 0.4, 4.2, t_mm=0.035) - 0.131) < 0.005
+    # 2D solver agrees with the stripline formula
+    r = F2.solve_cross_section("stripline", W_mm=0.2, h_mm=0.2, er=4.2, t_mm=0.035)
+    assert abs(r["Z0"] - 41.3) / 41.3 < 0.02
+
+    # Thick copper on thin dielectric microstrip (t/h = 0.35): 2D FD reference 48.6 Ohm
+    z = TL.microstrip_static(0.2, 0.1, 3.66, t_mm=0.035)["Z0"]
+    assert abs(z - 48.6) / 48.6 < 0.015, f"Thick-Cu microstrip {z}"
+
+    # Edge-coupled stripline odd mode: 2D FD reference Z0o = 49.9 Ohm
+    cs = TL.coupled_stripline(0.1, 0.1, 0.3, 3.4, t_mm=0.0175)
+    assert abs(cs["Z0o"] - 49.9) / 49.9 < 0.02
+
+    # Stackup planner inner-layer 50 Ohm width (Megtron 6 L3: b=0.3, er=3.4, 0.5 oz -> ~0.140 mm)
+    from pcb_studio.modules.ch2_stackup_planner import analyze_stackup
+    st = next(x for x in S.FAB_STACKUPS if x["key"] == "hs_8l_megtron6")
+    inner = [r for r in analyze_stackup(st["layers"], st["dielectrics"])["results"] if r["mode"] == "Stripline"]
+    assert inner and all(abs(r["w50"] - 0.140) < 0.006 for r in inner), inner
+
+    # Open-circuit VSWR is infinite
+    w = W1.harmonic_standing_wave(np.linspace(0, 0.05, 50), 0.0, 1e9, 50.0, 1e12, 3.0)
+    assert not np.isfinite(w["VSWR"])
 
 
 if __name__ == "__main__":

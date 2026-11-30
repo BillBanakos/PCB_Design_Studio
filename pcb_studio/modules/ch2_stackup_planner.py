@@ -17,18 +17,19 @@ from ..core import theme, substrates as S, transmission_lines as TL, guides
 from ..core.i18n import tr
 
 
-def _find_diff_width(Zdiff_target, h_mm, er, gap_mm, stripline=False):
-    """Find trace width W (mm) giving Zdiff ≈ Zdiff_target at fixed spacing gap_mm."""
-    lo, hi = 0.05, 4.0 * h_mm
+def _find_diff_width(Zdiff_target, h_mm, er, gap_mm, stripline=False, t_mm=0.035):
+    """Find trace width W (mm) giving Zdiff ≈ Zdiff_target at fixed spacing gap_mm.
+
+    h_mm is trace-to-plane height (stripline: half the plane-to-plane spacing).
+    """
+    lo, hi = 0.01, 4.0 * h_mm
     for _ in range(28):
         mid = 0.5 * (lo + hi)
         if stripline:
-            # Approximate edge-coupled stripline odd impedance via microstrip coupling factor
-            z0 = TL.stripline_static(mid, 2.0 * h_mm, er)["Z0"]
-            kc = TL.coupled_microstrip(mid, gap_mm, h_mm, er)["coupling"] * 0.72
-            zd = 2.0 * z0 * np.sqrt((1.0 - kc) / (1.0 + kc))
+            # Edge-coupled centered stripline (Cohn conformal mapping + thickness scaling)
+            zd = TL.coupled_stripline(mid, gap_mm, 2.0 * h_mm, er, t_mm=t_mm)["Zdiff"]
         else:
-            zd = TL.coupled_microstrip(mid, gap_mm, h_mm, er)["Zdiff"]
+            zd = TL.coupled_microstrip(mid, gap_mm, h_mm, er, t_mm=t_mm)["Zdiff"]
         if zd > Zdiff_target:
             lo = mid
         else:
@@ -89,20 +90,20 @@ def analyze_stackup(layers, dielectrics, pp_scale=1.0, er_override=None, diff_ga
                 warnings.append(("warn", tr(f"{name}: το επίπεδο αναφοράς ({ref[1]}) ΔΕΝ είναι αμέσως δίπλα (h={h_ref:.2f} mm)!",
                                             f"{name}: reference plane ({ref[1]}) is NOT adjacent (h={h_ref:.2f} mm)!")))
             w50 = TL.synthesize_microstrip_width(50.0, h_ref, er_ref, t_mm=t_cu)
-            w100 = _find_diff_width(100.0, h_ref, er_ref, diff_gap_mm, stripline=False)
+            w100 = _find_diff_width(100.0, h_ref, er_ref, diff_gap_mm, stripline=False, t_mm=t_cu)
             results.append(dict(layer=name, mode="Microstrip", ref=ref[1], h_mm=h_ref, er=er_ref, w50=w50, w100=w100))
         else:  # Inner Stripline
             if ref_above and ref_below:
                 b_tot = ref_above[2] + ref_below[2]
                 er_avg = 0.5 * (ref_above[3] + ref_below[3])
                 w50 = TL.synthesize_stripline_width(50.0, b_tot, er_avg, t_mm=t_cu)
-                w100 = _find_diff_width(100.0, 0.5 * b_tot, er_avg, diff_gap_mm, stripline=True)
+                w100 = _find_diff_width(100.0, 0.5 * b_tot, er_avg, diff_gap_mm, stripline=True, t_mm=t_cu)
                 results.append(dict(layer=name, mode="Stripline", ref=f"{ref_above[1]}+{ref_below[1]}",
                                     h_mm=0.5 * b_tot, er=er_avg, w50=w50, w100=w100))
             elif ref_above or ref_below:
                 ref = ref_above or ref_below
                 w50 = TL.synthesize_microstrip_width(50.0, ref[2], ref[3], t_mm=t_cu)
-                w100 = _find_diff_width(100.0, ref[2], ref[3], diff_gap_mm, stripline=False)
+                w100 = _find_diff_width(100.0, ref[2], ref[3], diff_gap_mm, stripline=False, t_mm=t_cu)
                 results.append(dict(layer=name, mode="Embedded", ref=ref[1], h_mm=ref[2], er=ref[3], w50=w50, w100=w100))
 
     # Check if PWR & GND have a tight plane pair (< 0.25 mm) for high-frequency interplane capacitance

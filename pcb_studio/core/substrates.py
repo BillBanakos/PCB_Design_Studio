@@ -89,10 +89,10 @@ SUBSTRATES = [
         key="ro3010",
         name="Rogers RO3010",
         category="High-εr Compact RF",
-        er=10.20, tand=0.0022, h_default_mm=0.635, h_options_mm=(0.254, 0.635, 1.27),
+        er=11.20, tand=0.0022, h_default_mm=0.635, h_options_mm=(0.254, 0.635, 1.27),
         k_thermal=0.95, weave_skew_ps_cm=0.1, color="#524163",
-        note_el="Υψηλή εr = 10.2: συρρικνώνει το λg κατά >3× για συμπαγή κυκλώματα & κεραίες.",
-        note_en="High εr = 10.2 shrinks guided wavelength λg by >3× for compact RF circuits & patches.",
+        note_el="Υψηλή εr (design 11.2, process 10.2): συρρικνώνει το λg κατά >3× για συμπαγή κυκλώματα & κεραίες.",
+        note_en="High εr (design 11.2, process 10.2) shrinks guided wavelength λg by >3× for compact RF circuits & patches.",
     ),
     Substrate(
         key="polyimide",

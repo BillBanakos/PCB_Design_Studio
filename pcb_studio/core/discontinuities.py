@@ -131,8 +131,8 @@ def via_model(freqs_hz, board_h_mm=1.6, sig_exit_mm=0.35, drill_mm=0.25,
     # Via pad-to-plane capacitance (antipad clearance!)
     D1 = max(pad_mm, d + 0.05)
     D2 = max(antipad_mm, D1 + 0.08)
-    # Approximate coaxial + parallel-plate pad capacitance across board planes (pF)
-    C_pad_pF = (1.41 * er * h_sig * D1 / max(D2 - D1, 0.05)) * 0.045
+    # Johnson & Graham: C = 1.41·εr·T·D1/(D2−D1) pF with T in inches -> T_mm / 25.4
+    C_pad_pF = 1.41 * er * (h_sig / 25.4) * D1 / max(D2 - D1, 0.05)
     C_pad_pF = float(np.clip(C_pad_pF, 0.04, 2.5))
 
     Z_via_eff = float(np.sqrt((L_via_nH * 1e-9) / max(C_pad_pF * 1e-12, 1e-15)))
@@ -184,12 +184,9 @@ def crosstalk_analysis(W_mm, S_mm, h_mm, er, length_mm=50.0, tr_ps=100.0,
     if topology == "stripline":
         # Homogeneous medium: v_even = v_odd => zero inductive-capacitive imbalance => FEXT vanishes!
         er_e = er_o = float(er)
-        # Stripline tight shielding reduces coupling slightly at same S/h
-        kc_ms = (Z0e - Z0o) / (Z0e + Z0o)
-        kc = kc_ms * 0.72
-        Z0 = cm["Z0"]
-        Z0e = Z0 * np.sqrt((1 + kc) / (1 - kc))
-        Z0o = Z0 * np.sqrt((1 - kc) / (1 + kc))
+        # Edge-coupled centered stripline (planes at ±h): Cohn conformal mapping
+        cs = TL.coupled_stripline(W_mm, S_mm, 2.0 * h_mm, er)
+        Z0e, Z0o = cs["Z0e"], cs["Z0o"]
 
     # Guard trace modification
     guard_res_ghz = None
